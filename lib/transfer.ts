@@ -1,5 +1,11 @@
 import { ccc } from "@ckb-ccc/core";
 
+/**
+ * Shannons per 1000 bytes. Passed explicitly because a fresh devnet has no
+ * fee_rate_statistics, and CCC's default lookup then fails.
+ */
+export const FEE_RATE = 1000;
+
 /** 1 CKB = 10^8 shannons. */
 export const SHANNONS_PER_CKB = 100_000_000n;
 

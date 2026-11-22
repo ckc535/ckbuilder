@@ -54,5 +54,20 @@ export const buildSigner = (
   return new ccc.SignerCkbPrivateKey(client, key);
 };
 
-export const explorerTx = (txHash: string) =>
+/**
+ * A second devnet key, used as the token holder in week 3 so that the
+ * owner and the holder of an xUDT cell are different people.
+ * `offckb accounts --show-private-keys`, account #1.
+ */
+export const buildHolderSigner = (
+  client: ccc.Client,
+): ccc.SignerCkbPrivateKey => {
+  const key = process.env.DEVNET_HOLDER_KEY;
+  if (!key) {
+    throw new Error("DEVNET_HOLDER_KEY is missing in .env (see .env.example)");
+  }
+  return new ccc.SignerCkbPrivateKey(client, key);
+};
+
+export const explorerTx =(txHash: string) =>
   `https://testnet.explorer.nervos.org/transaction/${txHash}`;

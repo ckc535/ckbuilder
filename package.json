@@ -18,6 +18,9 @@
     "test:devnet": "NODE_OPTIONS=--disable-warning=ExperimentalWarning jest tests/devnet --runInBand --verbose",
     "test:testnet": "NODE_OPTIONS=--disable-warning=ExperimentalWarning jest tests/testnet --verbose",
     "transfer": "tsx scripts/transfer.ts",
+    "store-data": "tsx scripts/store-data.ts",
+    "xudt": "tsx scripts/xudt.ts",
+    "inspect": "tsx scripts/inspect-tx.ts",
     "typecheck": "tsc --noEmit",
     "clean": "rimraf dist",
     "format": "prettier --write ."
