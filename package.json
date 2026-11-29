@@ -21,6 +21,7 @@
     "store-data": "tsx scripts/store-data.ts",
     "xudt": "tsx scripts/xudt.ts",
     "inspect": "tsx scripts/inspect-tx.ts",
+    "dob": "tsx scripts/dob.ts",
     "typecheck": "tsc --noEmit",
     "clean": "rimraf dist",
     "format": "prettier --write ."
@@ -32,6 +33,7 @@
   },
   "devDependencies": {
     "@ckb-ccc/core": "1.12.2",
+    "@ckb-ccc/spore": "1.5.14",
     "@types/jest": "~29.5.14",
     "@types/node": "~22.13.8",
     "ckb-testtool": "1.0.5",

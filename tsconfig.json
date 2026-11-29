@@ -1,7 +1,11 @@
 {
   "extends": "./tsconfig.base.json",
   "compilerOptions": {
-    "outDir": "./dist"
+    "outDir": "./dist",
+    /* moduleResolution "Node" ignores package exports: point at the types of this subpath */
+    "paths": {
+      "@ckb-ccc/spore/advanced": ["./node_modules/@ckb-ccc/spore/dist/advanced.d.ts"]
+    }
   },
   "include": ["contracts/*/src/**/*", "lib/**/*", "tests/**/*", "scripts/**/*.ts"]
 }
