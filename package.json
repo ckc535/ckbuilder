@@ -13,6 +13,7 @@
     "deploy": "node scripts/deploy.js",
     "deploy:build": "run-s build deploy",
     "deploy:debug": "run-s build:debug deploy",
+    "deploy:one": "node scripts/deploy-one.js",
     "test": "run-s build test:offline",
     "test:offline": "NODE_OPTIONS=--disable-warning=ExperimentalWarning jest tests/offline --verbose",
     "test:devnet": "NODE_OPTIONS=--disable-warning=ExperimentalWarning jest tests/devnet --runInBand --verbose",
@@ -22,6 +23,7 @@
     "xudt": "tsx scripts/xudt.ts",
     "inspect": "tsx scripts/inspect-tx.ts",
     "dob": "tsx scripts/dob.ts",
+    "hash-lock": "tsx scripts/hash-lock.ts",
     "typecheck": "tsc --noEmit",
     "clean": "rimraf dist",
     "format": "prettier --write ."
