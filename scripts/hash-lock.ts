@@ -8,6 +8,10 @@
  *   pnpm hash-lock peek   <tx hash>                            read the secret out of a tx
  *
  * `unlock` needs no private key at all: only the secret.
+ *
+ * Week 6: --impl rust | lean picks a Rust build of the same lock
+ * (hash-lock-rs / hash-lock-lean-rs) instead of the JS one, e.g.
+ *   pnpm hash-lock lock --impl rust --secret "x" --amount 200
  */
 import { parseArgs } from "node:util";
 import { ccc } from "@ckb-ccc/core";
@@ -18,6 +22,7 @@ import {
   buildUnlock,
   hashLockCells,
   hashLockScript,
+  Impl,
   secretFromTx,
   secretHash,
 } from "../lib/hash-lock";
@@ -30,6 +35,7 @@ const { values, positionals } = parseArgs({
     amount: { type: "string" },
     to: { type: "string" },
     dry: { type: "boolean", default: false },
+    impl: { type: "string", default: "js" },
   },
 });
 
@@ -39,7 +45,15 @@ async function main() {
   if (network !== "devnet" && network !== "testnet")
     throw new Error("--network must be devnet or testnet");
   const client = buildClient(network);
+  const impl = values.impl as Impl;
+  const NAMES: Record<Impl, string> = {
+    js: "JS (ckb-js-vm + hash-lock.bc)",
+    rust: "Rust (hash-lock-rs)",
+    lean: "Rust lean (hash-lock-lean-rs)",
+  };
+  if (!(impl in NAMES)) throw new Error("--impl must be js, rust or lean");
   console.log(`network : ${network}`);
+  console.log(`impl    : ${NAMES[impl]}`);
 
   if (cmd === "peek") {
     const tx = positionals[1];
@@ -56,7 +70,7 @@ async function main() {
   if (values.secret === undefined) throw new Error("--secret is required");
   const secret = ccc.bytesFrom(values.secret, "utf8");
   const hash = secretHash(secret);
-  const lock = hashLockScript(network, hash);
+  const lock = hashLockScript(network, hash, impl);
 
   console.log(`secret  : "${values.secret}" (${secret.length} bytes)`);
   console.log(`hash    : ${hash}`);
@@ -71,7 +85,7 @@ async function main() {
   if (cmd === "info") return;
 
   if (cmd === "list") {
-    const cells = await hashLockCells(client, network, hash);
+    const cells = await hashLockCells(client, network, hash, impl);
     for (const c of cells)
       console.log(
         `  ${c.outPoint.txHash}:${c.outPoint.index}  ${fmtCkb(c.cellOutput.capacity)}`,
@@ -86,16 +100,22 @@ async function main() {
   if (cmd === "lock") {
     if (!values.amount) throw new Error("--amount is required");
     const signer = buildSigner(client, network);
-    tx = await buildLock(signer, network, hash, [ckb(Number(values.amount))]);
+    tx = await buildLock(
+      signer,
+      network,
+      hash,
+      [ckb(Number(values.amount))],
+      impl,
+    );
     send = (t) => signer.sendTransaction(t);
   } else if (cmd === "unlock") {
-    const cells = await hashLockCells(client, network, hash);
+    const cells = await hashLockCells(client, network, hash, impl);
     if (cells.length === 0)
       throw new Error("nothing is locked under this secret");
     const to = values.to
       ? (await ccc.Address.fromString(values.to, client)).script
       : (await buildSigner(client, network).getRecommendedAddressObj()).script;
-    tx = buildUnlock(network, cells, secret, to);
+    tx = buildUnlock(network, cells, secret, to, impl);
     send = (t) => client.sendTransaction(t); // no signature: the secret is the proof
     console.log(`unlocking ${cells.length} cell(s) with 1 witness`);
   } else {

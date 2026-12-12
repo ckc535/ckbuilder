@@ -10,7 +10,20 @@ import { FEE_RATE } from "./transfer";
  *  lock   = ckb_js_vm script whose args = 0x0000 | hash-lock code hash | hash type | blake2b(secret)
  *  unlock = spend the cell with WitnessArgs.lock = secret. No signature at all:
  *           the fee is taken out of the unlocked capacity itself.
+ *
+ * Week 6: the same lock in Rust (rust/contracts/hash-lock, deployed as
+ * "hash-lock-rs", or the smaller "hash-lock-lean-rs"). Pass impl = "rust" or
+ * "lean": the binary IS the lock, so
+ *   lock = { code_hash: hash of hash-lock-rs, args: blake2b(secret) }   (32-byte args)
+ * and only one cell dep. Every helper defaults to "js" (week 5).
  */
+
+export type Impl = "js" | "rust" | "lean";
+const RECORD: Record<Impl, string> = {
+  js: "hash-lock.bc",
+  rust: "hash-lock-rs", // rust/contracts/hash-lock: ckb-std high level + molecule
+  lean: "hash-lock-lean-rs", // rust/contracts/hash-lock-lean: no heap, no molecule
+};
 
 type Deployed = {
   codeHash: string;
@@ -18,13 +31,17 @@ type Deployed = {
   cellDeps: { cellDep: ccc.CellDepLike }[];
 };
 
-function deployment(network: Network): { jsVm: Deployed; code: Deployed } {
+function deployment(
+  network: Network,
+  impl: Impl = "js",
+): { jsVm: Deployed; code: Deployed } {
+  const name = RECORD[impl];
   const code = (scripts as Record<string, Record<string, Deployed>>)[network]?.[
-    "hash-lock.bc"
+    name
   ];
   if (!code) {
     throw new Error(
-      `hash-lock is not deployed on ${network}: pnpm deploy:one hash-lock --network ${network}`,
+      `${name} is not deployed on ${network}: pnpm deploy:one ${impl === "js" ? "hash-lock" : name} --network ${network}`,
     );
   }
   // ckb_js_vm is a system script on devnet; on testnet it is the public deployment
@@ -42,8 +59,15 @@ export const secretHash = (secret: ccc.BytesLike): ccc.Hex =>
 export function hashLockScript(
   network: Network,
   hash: ccc.HexLike,
+  impl: Impl = "js",
 ): ccc.Script {
-  const { jsVm, code } = deployment(network);
+  const { jsVm, code } = deployment(network, impl);
+  if (impl !== "js")
+    return ccc.Script.from({
+      codeHash: code.codeHash,
+      hashType: code.hashType as ccc.HashType,
+      args: hexFrom(hash),
+    });
   return ccc.Script.from({
     codeHash: jsVm.codeHash,
     hashType: jsVm.hashType as ccc.HashType,
@@ -56,9 +80,14 @@ export function hashLockScript(
   });
 }
 
-export function hashLockCellDeps(network: Network): ccc.CellDepLike[] {
-  const { jsVm, code } = deployment(network);
-  return [...jsVm.cellDeps, ...code.cellDeps].map((d) => d.cellDep);
+export function hashLockCellDeps(
+  network: Network,
+  impl: Impl = "js",
+): ccc.CellDepLike[] {
+  const { jsVm, code } = deployment(network, impl);
+  const deps =
+    impl !== "js" ? code.cellDeps : [...jsVm.cellDeps, ...code.cellDeps];
+  return deps.map((d) => d.cellDep);
 }
 
 /** Lock `amounts` (one cell each) under hash-lock(hash), paid by `signer`. */
@@ -67,8 +96,9 @@ export async function buildLock(
   network: Network,
   hash: ccc.HexLike,
   amounts: bigint[],
+  impl: Impl = "js",
 ) {
-  const lock = hashLockScript(network, hash);
+  const lock = hashLockScript(network, hash, impl);
   const tx = ccc.Transaction.from({
     outputs: amounts.map((capacity) => ({ lock, capacity })),
   });
@@ -81,10 +111,11 @@ export async function hashLockCells(
   client: ccc.Client,
   network: Network,
   hash: ccc.HexLike,
+  impl: Impl = "js",
 ) {
   const cells: ccc.Cell[] = [];
   for await (const c of client.findCellsByLock(
-    hashLockScript(network, hash),
+    hashLockScript(network, hash, impl),
     null,
     true,
   )) {
@@ -103,10 +134,11 @@ export function buildUnlock(
   cells: ccc.Cell[],
   secret: ccc.BytesLike | undefined,
   to: ccc.ScriptLike,
+  impl: Impl = "js",
 ) {
   const total = cells.reduce((s, c) => s + c.cellOutput.capacity, 0n);
   const tx = ccc.Transaction.from({
-    cellDeps: hashLockCellDeps(network),
+    cellDeps: hashLockCellDeps(network, impl),
     inputs: cells.map((c) => ({ previousOutput: c.outPoint })),
     outputs: [{ lock: to, capacity: total }],
     witnesses:

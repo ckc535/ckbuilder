@@ -1,0 +1,11 @@
+[workspace]
+resolver = "2"
+members = ["contracts/hash-lock", "contracts/hash-lock-lean"]
+
+[profile.release]
+overflow-checks = true
+strip = true
+codegen-units = 1
+opt-level = "s"
+lto = true
+panic = "abort"

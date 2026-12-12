@@ -1,0 +1,12 @@
+{
+  "cell_recipes": [
+    {
+      "name": "hash-lock-rs",
+      "tx_hash": "0xd8a3b051ad18162c159e698d8f882dd11472d4c23343bec788b684057b0c3bf9",
+      "index": 0,
+      "occupied_capacity": 2175200000000,
+      "data_hash": "0xf59bac5092cfd1708a5d825091a6ebe125f66e5556d0d1dd01ef36202202783f"
+    }
+  ],
+  "dep_group_recipes": []
+}

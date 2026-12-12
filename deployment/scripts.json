@@ -1,5 +1,35 @@
 {
   "devnet": {
+    "hash-lock-lean-rs": {
+      "codeHash": "0x58585f4dbd0c96d070fc44b92f696e4182d26f44e37003f2300880f3aede94cf",
+      "hashType": "data2",
+      "cellDeps": [
+        {
+          "cellDep": {
+            "outPoint": {
+              "txHash": "0x86ecebe56328235fa52ce381da39f68b75bbb48deeb1c4eddd378478e64b36e9",
+              "index": 0
+            },
+            "depType": "code"
+          }
+        }
+      ]
+    },
+    "hash-lock-rs": {
+      "codeHash": "0xf59bac5092cfd1708a5d825091a6ebe125f66e5556d0d1dd01ef36202202783f",
+      "hashType": "data2",
+      "cellDeps": [
+        {
+          "cellDep": {
+            "outPoint": {
+              "txHash": "0xd8a3b051ad18162c159e698d8f882dd11472d4c23343bec788b684057b0c3bf9",
+              "index": 0
+            },
+            "depType": "code"
+          }
+        }
+      ]
+    },
     "hash-lock.bc": {
       "codeHash": "0x1cb78bc6535303fcd1a2da785e89ba8f67958d33da79963bef7221a51e41afae",
       "hashType": "data2",
@@ -32,6 +62,21 @@
     }
   },
   "testnet": {
+    "hash-lock-lean-rs": {
+      "codeHash": "0x58585f4dbd0c96d070fc44b92f696e4182d26f44e37003f2300880f3aede94cf",
+      "hashType": "data2",
+      "cellDeps": [
+        {
+          "cellDep": {
+            "outPoint": {
+              "txHash": "0x711882395ce6282a9302a7dbf4128cccc20ee39527da3a17eedd66bea65a6c8f",
+              "index": 0
+            },
+            "depType": "code"
+          }
+        }
+      ]
+    },
     "hash-lock.bc": {
       "codeHash": "0x1cb78bc6535303fcd1a2da785e89ba8f67958d33da79963bef7221a51e41afae",
       "hashType": "data2",
