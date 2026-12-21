@@ -5,6 +5,9 @@
  *   pnpm xudt issue   --network testnet --amount 1000000 [--to ckt1...]
  *   pnpm xudt send    --network testnet --amount 1000 --to ckt1...
  *   pnpm xudt balance --network testnet [--of ckt1...]
+ *
+ * Week 7: add --impl mine to use my own token script (rust/contracts/simple-udt)
+ * instead of xUDT. Same commands, same cell layout, a different token.
  */
 import { parseArgs } from "node:util";
 import { ccc } from "@ckb-ccc/core";
@@ -17,6 +20,7 @@ import {
   tokenType,
 } from "../lib/xudt";
 import { ledgerOf, printLedger } from "../lib/ledger";
+import { simpleUdt } from "../lib/simple-udt";
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,
@@ -25,6 +29,7 @@ const { values, positionals } = parseArgs({
     amount: { type: "string" },
     to: { type: "string" },
     of: { type: "string" },
+    impl: { type: "string", default: "xudt" },
   },
 });
 
@@ -37,12 +42,16 @@ async function main() {
   const client = buildClient(network);
   const signer = buildSigner(client, network);
   const { script: me } = await signer.getRecommendedAddressObj();
-  const type = await tokenType(client, me);
+  if (values.impl !== "xudt" && values.impl !== "mine")
+    throw new Error("--impl must be xudt or mine");
+  const token = values.impl === "mine" ? simpleUdt(network, me) : undefined;
+  const type = token?.type ?? (await tokenType(client, me));
+  const name = token ? "simple-udt" : "xUDT";
 
   console.log(`network     : ${network}`);
   console.log(`owner       : ${await signer.getRecommendedAddress()}`);
-  console.log(`owner lock hash = xUDT args (token id):\n  ${type.args}`);
-  console.log(`xUDT code hash : ${type.codeHash} (${type.hashType})\n`);
+  console.log(`owner lock hash = ${name} args (token id):\n  ${type.args}`);
+  console.log(`${name} code hash : ${type.codeHash} (${type.hashType})\n`);
 
   const lockOf = async (addr?: string) =>
     addr ? (await ccc.Address.fromString(addr, client)).script : me;
@@ -60,10 +69,17 @@ async function main() {
 
   let tx: ccc.Transaction;
   if (cmd === "issue") {
-    tx = await buildIssue(signer, await lockOf(values.to), amount);
+    tx = await buildIssue(signer, await lockOf(values.to), amount, token);
   } else if (cmd === "send") {
     if (!values.to) throw new Error("--to is required");
-    tx = await buildTokenSend(signer, type, [[await lockOf(values.to), amount]]);
+    tx = await buildTokenSend(
+      signer,
+      type,
+      [[await lockOf(values.to), amount]],
+      0n,
+      [],
+      token?.cellDeps,
+    );
   } else {
     throw new Error(`unknown command ${cmd}`);
   }
@@ -72,7 +88,9 @@ async function main() {
   console.log("token outputs:");
   tx.outputs.forEach((o, i) => {
     if (o.type?.eq(type)) {
-      console.log(`  out #${i} ${decodeAmount(tx.outputsData[i])} tokens  lock ${o.lock.args}`);
+      console.log(
+        `  out #${i} ${decodeAmount(tx.outputsData[i])} tokens  lock ${o.lock.args}`,
+      );
     }
   });
 

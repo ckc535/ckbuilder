@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["contracts/hash-lock", "contracts/hash-lock-lean"]
+members = ["contracts/hash-lock", "contracts/hash-lock-lean", "contracts/simple-udt"]
 
 [profile.release]
 overflow-checks = true

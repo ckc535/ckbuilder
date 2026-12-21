@@ -1,0 +1,12 @@
+{
+  "cell_recipes": [
+    {
+      "name": "simple-udt-rs",
+      "tx_hash": "0xc13fc05d517b0da4a56f5680264c66344e973e88db5e8bfb7cf157fecadb8081",
+      "index": 0,
+      "occupied_capacity": 286400000000,
+      "data_hash": "0x9734c2c7bc76ae7cdbaba51df7d43b74174c444755122561444a58996f3e6bc7"
+    }
+  ],
+  "dep_group_recipes": []
+}

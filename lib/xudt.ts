@@ -10,13 +10,30 @@ import { FEE_RATE } from "./transfer";
  *  - owner mode: an input whose lock hash equals type.args is present.
  *    Only then may outputs hold more tokens than inputs (minting).
  *    Without the owner, outputs <= inputs: moving and burning only.
+ *
+ * Week 7: the same cells work with my own token script (lib/simple-udt.ts),
+ * which keeps exactly this layout. buildIssue / buildTokenSend take an
+ * optional `token` ({ type, cellDeps }); without it they use xUDT.
  */
+
+/** A token family other than xUDT: its type script and the cell deps it needs. */
+export type TokenScript = { type: ccc.Script; cellDeps: ccc.CellDepLike[] };
+
+async function addTokenDeps(
+  tx: ccc.Transaction,
+  client: ccc.Client,
+  token?: TokenScript,
+) {
+  if (token) tx.addCellDeps(...token.cellDeps);
+  else await tx.addCellDepsOfKnownScripts(client, ccc.KnownScript.XUdt);
+}
 
 export const U128_MAX = (1n << 128n) - 1n;
 
 export const encodeAmount = (amount: ccc.NumLike): ccc.Hex => {
   const n = ccc.numFrom(amount);
-  if (n < 0n || n > U128_MAX) throw new Error(`amount ${n} does not fit in u128`);
+  if (n < 0n || n > U128_MAX)
+    throw new Error(`amount ${n} does not fit in u128`);
   return ccc.hexFrom(ccc.numLeToBytes(n, 16));
 };
 
@@ -37,14 +54,16 @@ export async function buildIssue(
   owner: ccc.Signer,
   toLock: ccc.ScriptLike,
   amount: ccc.NumLike,
+  /** week 7: issue my own token instead of xUDT (its type = owner's token) */
+  token?: TokenScript,
 ): Promise<ccc.Transaction> {
   const { script: ownerLock } = await owner.getRecommendedAddressObj();
-  const type = await tokenType(owner.client, ownerLock);
+  const type = token?.type ?? (await tokenType(owner.client, ownerLock));
   const tx = ccc.Transaction.from({
     outputs: [{ lock: toLock, type }],
     outputsData: [encodeAmount(amount)],
   });
-  await tx.addCellDepsOfKnownScripts(owner.client, ccc.KnownScript.XUdt);
+  await addTokenDeps(tx, owner.client, token);
   // The owner's own CKB cell as input is what puts the tx in owner mode.
   await tx.completeInputsByCapacity(owner);
   await tx.completeFeeBy(owner, FEE_RATE);
@@ -63,6 +82,8 @@ export async function buildTokenSend(
   extra = 0n,
   /** outputs of OTHER tokens to put in the same tx: [lock, type, amount] */
   others: [ccc.ScriptLike, ccc.ScriptLike, bigint][] = [],
+  /** week 7: cell deps of my own token script instead of xUDT's */
+  cellDeps?: ccc.CellDepLike[],
 ): Promise<ccc.Transaction> {
   const { script: me } = await holder.getRecommendedAddressObj();
   const tx = ccc.Transaction.from({
@@ -75,7 +96,11 @@ export async function buildTokenSend(
       ...others.map(([, , amount]) => encodeAmount(amount)),
     ],
   });
-  await tx.addCellDepsOfKnownScripts(holder.client, ccc.KnownScript.XUdt);
+  await addTokenDeps(
+    tx,
+    holder.client,
+    cellDeps ? { type: ccc.Script.from(type), cellDeps } : undefined,
+  );
   await tx.completeInputsByUdt(holder, type);
 
   const change =
