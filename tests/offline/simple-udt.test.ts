@@ -23,10 +23,12 @@ import { encodeAmount } from "../../lib/xudt";
  *   stranger owns token C
  */
 
-type Impl = "mine" | "sudt" | "xudt";
+type Impl = "mine" | "sudt" | "xudt" | "v1";
 const IMPLS: Impl[] = ["mine", "sudt", "xudt"];
 const BIN: Record<Impl, string> = {
   mine: "dist/simple-udt-rs",
+  // week 8: mine built with --features wrapping-sum (the overflow bug)
+  v1: "dist/simple-udt-v1-rs",
   sudt: "tests/fixtures/sudt",
   xudt: "tests/fixtures/xudt",
 };
@@ -284,5 +286,32 @@ describe("simple-udt (mine) vs sUDT vs xUDT", () => {
         "\n",
       ),
     );
+  });
+});
+
+/**
+ * Week 8: the "v1" that the Type ID deployment starts with is my token with
+ * the week-7 bug put back (wrapping add). Same 16 cases: it must differ from
+ * the fixed build in exactly one, the 12b attack.
+ */
+describe("week 8: v1 (wrapping add) vs v2 (checked add)", () => {
+  const differ: string[] = [];
+  test.each(CASES)("%s", async (name, c, want) => {
+    const v1 = await run("v1", c);
+    const v2 = await run("mine", c);
+    for (const t of Object.keys(want) as Token[]) {
+      const a = v1[t]!.scriptErrorCode;
+      const b = v2[t]!.scriptErrorCode;
+      if (a !== b) differ.push(`${name}: v1 ${t}:${a}, v2 ${t}:${b}`);
+    }
+  });
+  test("only the two overflow cases differ", () => {
+    console.log(differ.join("\n"));
+    expect(differ).toEqual([
+      // both reject, for a different reason: v1's wrapped sum is 0 < 1
+      "12 inputs sum overflows u128: v1 A:23, v2 A:22",
+      // the attack: v1 accepts it
+      "12b outputs sum overflows (attack): v1 A:0, v2 A:22",
+    ]);
   });
 });

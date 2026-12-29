@@ -44,7 +44,9 @@ suite("testnet store-data audit", () => {
       expect(raw.data).toBe(res.transaction.outputsData[0]);
       expect(raw.dataHash).toBe(ccc.hashCkb(raw.data));
     } else {
-      expect(raw.status).toBe("dead");
+      // week 8: a spent cell comes back as "unknown", not "dead": the node
+      // does not keep spent cells in its live-cell table
+      expect(["dead", "unknown"]).toContain(raw.status);
     }
   }, 30_000);
 });

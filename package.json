@@ -27,7 +27,9 @@
     "hash-lock": "tsx scripts/hash-lock.ts",
     "typecheck": "tsc --noEmit",
     "clean": "rimraf dist",
-    "format": "prettier --write ."
+    "format": "prettier --write .",
+    "type-id": "tsx scripts/type-id.ts",
+    "keygen": "tsx scripts/keygen.ts"
   },
   "dependencies": {
     "@ckb-js-std/bindings": "~1.0.0",

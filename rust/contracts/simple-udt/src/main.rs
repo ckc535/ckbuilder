@@ -30,18 +30,36 @@ use ckb_std::{ckb_constants::Source, error::SysError, syscalls};
 ckb_std::entry!(program_entry);
 
 /// ckb-std links `alloc`, so there must be an allocator; nothing here uses it.
+#[cfg(not(feature = "trace"))]
 struct NoHeap;
+#[cfg(not(feature = "trace"))]
 unsafe impl core::alloc::GlobalAlloc for NoHeap {
     unsafe fn alloc(&self, _: core::alloc::Layout) -> *mut u8 {
         core::ptr::null_mut()
     }
     unsafe fn dealloc(&self, _: *mut u8, _: core::alloc::Layout) {}
 }
+#[cfg(not(feature = "trace"))]
 #[global_allocator]
 static HEAP: NoHeap = NoHeap;
 
+// Week 8 (Class 5, debugging): `--features trace` builds dist/simple-udt-trace-rs,
+// which prints what it sees through the debug syscall. ckb-debugger and
+// ckb-testtool show those lines; a node only logs them. format! needs a
+// heap, so this build uses ckb-std's allocator instead of NoHeap.
+#[cfg(feature = "trace")]
+ckb_std::default_alloc!();
+
+macro_rules! trace {
+    ($($t:tt)*) => {
+        #[cfg(feature = "trace")]
+        ckb_std::syscalls::debug(alloc::format!($($t)*));
+    };
+}
+
 const ERR_BAD_ARGS: i8 = 20;
 const ERR_BAD_DATA: i8 = 21;
+#[cfg_attr(feature = "wrapping-sum", allow(dead_code))]
 const ERR_OVERFLOW: i8 = 22;
 const ERR_MINT_WITHOUT_OWNER: i8 = 23;
 
@@ -82,6 +100,19 @@ fn owner_is_here(owner: &[u8; 32]) -> bool {
     false
 }
 
+/// Week 8: `--features wrapping-sum` builds the week-7 bug on purpose
+/// (dist/simple-udt-v1-rs): MAX + 2 wraps to 1, so case 12b mints 2^128
+/// tokens. It is the "v1" that the Type ID deployment upgrades to the
+/// normal build ("v2", dist/simple-udt-rs).
+#[cfg(feature = "wrapping-sum")]
+fn add(a: u128, b: u128) -> Result<u128, i8> {
+    Ok(a.wrapping_add(b))
+}
+#[cfg(not(feature = "wrapping-sum"))]
+fn add(a: u128, b: u128) -> Result<u128, i8> {
+    a.checked_add(b).ok_or(ERR_OVERFLOW)
+}
+
 /// Sum of the amounts of every cell of this group on one side of the tx.
 fn sum(source: Source) -> Result<u128, i8> {
     let mut total: u128 = 0;
@@ -96,9 +127,11 @@ fn sum(source: Source) -> Result<u128, i8> {
         if len < 16 {
             return Err(ERR_BAD_DATA);
         }
-        total = total
-            .checked_add(u128::from_le_bytes(amount))
-            .ok_or(ERR_OVERFLOW)?;
+        trace!("{:?}[{}] amount {}", source, i, u128::from_le_bytes(amount));
+        total = add(total, u128::from_le_bytes(amount)).map_err(|e| {
+            trace!("{:?}: sum overflows u128 at cell {}", source, i);
+            e
+        })?;
     }
     Ok(total)
 }
@@ -106,10 +139,12 @@ fn sum(source: Source) -> Result<u128, i8> {
 fn main() -> Result<(), i8> {
     let owner = owner_hash()?;
     if owner_is_here(&owner) {
+        trace!("owner mode: an input has lock hash == args");
         return Ok(());
     }
     let inputs = sum(Source::GroupInput)?;
     let outputs = sum(Source::GroupOutput)?;
+    trace!("inputs {} outputs {}", inputs, outputs);
     if outputs > inputs {
         return Err(ERR_MINT_WITHOUT_OWNER);
     }

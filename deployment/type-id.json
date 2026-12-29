@@ -1,0 +1,46 @@
+{
+  "devnet": {
+    "simple-udt": {
+      "args": "0x89a346acccc561d83fb385d383ac31737e1a0fee9df28bdb439309a03bb9a518",
+      "codeHash": "0x5f8c8356d54c1d593248594fa0770b954433bcdd11a4ccc711a82693f2590f6d",
+      "versions": [
+        {
+          "label": "simple-udt-v1-rs",
+          "txHash": "0x4d82c4d689d6783f0b10f067f71c68b52a178d3c0b550ad34c14029a8b2e5b73",
+          "index": 0,
+          "dataHash": "0xaa5a5aa84da7b4b1c1b479c4b768d2756cf388eaf640dbff1b6f90df1fae59b9",
+          "size": 2856
+        },
+        {
+          "label": "simple-udt-rs",
+          "txHash": "0x422c9a23e83ad4fa628bc8889a80433e0b1cf137e6074e2ee553fe173ea8783d",
+          "index": 0,
+          "dataHash": "0x9734c2c7bc76ae7cdbaba51df7d43b74174c444755122561444a58996f3e6bc7",
+          "size": 2864
+        }
+      ]
+    }
+  },
+  "testnet": {
+    "simple-udt": {
+      "args": "0x2c26b7afda495c9da717b89adfead29dccc9bbb8ca11028eac1389036754ac6b",
+      "codeHash": "0x3231026ad1291371c8270785e1078351b691849ea6ecad8772142b2abe82691a",
+      "versions": [
+        {
+          "label": "simple-udt-v1-rs",
+          "txHash": "0xe623d237b758eef69c47e65f611f2281ecce99cbc25df388d223259d4145febd",
+          "index": 0,
+          "dataHash": "0xaa5a5aa84da7b4b1c1b479c4b768d2756cf388eaf640dbff1b6f90df1fae59b9",
+          "size": 2856
+        },
+        {
+          "label": "simple-udt-rs",
+          "txHash": "0x15fa392e078b5a4b016a13efc1a6b61059fa32a6b85717f2df378ad4033e04cb",
+          "index": 0,
+          "dataHash": "0x9734c2c7bc76ae7cdbaba51df7d43b74174c444755122561444a58996f3e6bc7",
+          "size": 2864
+        }
+      ]
+    }
+  }
+}
